@@ -49,6 +49,13 @@ if ($build -gt 0 -and $build -lt 22000) {
     Say '이 PC는 Windows 11이 아니어서 설치·실행을 멈춥니다. (Windows 11의 ''라이브 캡션'' 기능이 필요합니다)' 'Yellow'
     Done 21
 }
+# Windows 11 첫 판(21H2, 빌드 22000)에는 라이브 캡션이 없음 (22H2 = 빌드 22621부터)
+if ($build -ge 22000 -and $build -lt 22621) {
+    Say ''
+    Say '이 PC의 Windows 11은 라이브 캡션이 없는 초기 판(21H2)입니다.' 'Yellow'
+    Say '설정 → Windows 업데이트에서 최신 판(22H2 이상)으로 업데이트한 뒤 다시 실행하세요.' 'Yellow'
+    Done 21
+}
 
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
 
