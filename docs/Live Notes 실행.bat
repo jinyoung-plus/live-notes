@@ -77,6 +77,13 @@ function Get-Ver([string]$ps1) {
     } catch { }
     return ''
 }
+# 판 번호 비교용 값: 2026.11.29-7 → '20261129007' (뒤 번호 없으면 000). 알아볼 수 없으면 빈 값
+function Get-VerKey([string]$v) {
+    $m = [regex]::Match($v, '^(\d{4})\.(\d{2})\.(\d{2})(?:-(\d{1,3}))?$')
+    if (-not $m.Success) { return '' }
+    $n = 0; if ($m.Groups[4].Success) { $n = [int]$m.Groups[4].Value }
+    return ($m.Groups[1].Value + $m.Groups[2].Value + $m.Groups[3].Value + $n.ToString('000'))
+}
 # 깃헙이 알려 주는 첨부 파일 SHA-256 (알 수 없으면 빈 값: 그때는 구성·판 번호 확인만 함)
 function Get-Digest([string]$ver) {
     try {
@@ -128,6 +135,21 @@ function Test-Running {
     try { $mx = $null; if ([Threading.Mutex]::TryOpenExisting('SaveLiveCaptions_SingleInstance', [ref]$mx)) { $mx.Dispose(); return $true } } catch { }
     return $false
 }
+# 시작 페이지의 [▶ 프로그램 시작](livenotes://)이 이 PC의 실행 파일을 켜도록 사용자 범위에 등록 (관리자 권한 불필요)
+function Register-Livenotes([string]$bat) {
+    try {
+        $k = 'HKCU:\Software\Classes\livenotes'
+        $cmd = '"' + $env:ComSpec + '" /c ""' + $bat + '""'
+        $now = $null
+        try { $now = (Get-Item -LiteralPath "$k\shell\open\command" -ErrorAction Stop).GetValue('') } catch { }
+        if ($now -ne $cmd) {
+            New-Item -Path "$k\shell\open\command" -Force | Out-Null
+            Set-Item -LiteralPath $k -Value 'URL:Live Notes 시작'
+            New-ItemProperty -LiteralPath $k -Name 'URL Protocol' -Value '' -PropertyType String -Force | Out-Null
+            Set-Item -LiteralPath "$k\shell\open\command" -Value $cmd
+        }
+    } catch { Say "시작 페이지 버튼 등록에 실패했습니다(실행 파일을 두 번 클릭해 켜면 됩니다): $($_.Exception.Message)" 'Yellow' }
+}
 function Start-Bat([string]$bat) {
     Start-Process -FilePath $env:ComSpec -ArgumentList ('/c ""' + $bat + '""') -WorkingDirectory (Split-Path -Parent $bat)
 }
@@ -158,6 +180,12 @@ function Install-Package($pkg, [string]$dir, [string]$newBatPath) {
     try { Copy-Item -LiteralPath (Join-Path $pkg.Root $ReadmeName) -Destination (Join-Path $dir $ReadmeName) -Force } catch { }
     # 실행 파일은 지금 실행 중이므로 '.new'로 두고, 실행 파일 줄이 바꿔 끼운 뒤 다시 켬
     $src = Join-Path $pkg.Root $BatName
+    # 자동 최신화 기능이 없는 예전 판의 실행 파일로는 바꾸지 않음 (예전 판 릴리즈를 받았을 때도 최신화 기능을 지킴)
+    $srcText = [IO.File]::ReadAllText($src, [Text.Encoding]::GetEncoding(949))
+    if ($srcText.IndexOf('##' + 'LNPS##') -lt 0) {
+        if (-not (Test-Path -LiteralPath $newBatPath)) { Copy-Item -LiteralPath $batPath -Destination ($newBatPath + '.new') -Force }
+        return
+    }
     if (-not (Test-Path -LiteralPath $newBatPath) -or ((Get-FileHash -LiteralPath $src).Hash -ne (Get-FileHash -LiteralPath $newBatPath).Hash)) {
         Copy-Item -LiteralPath $src -Destination ($newBatPath + '.new') -Force
     }
@@ -193,6 +221,7 @@ if (-not $installed) {
         Done 21
     }
     Remove-Tmp $pkg
+    Register-Livenotes $tBat
     Say "설치를 마쳤습니다. 바탕화면 '$HomeName' 폴더에 있습니다. 프로그램을 켭니다." 'Green'
     $env:LN_DONE = '1'   # 방금 받은 판이므로 다시 확인하지 않음
     Start-Bat $tBat
@@ -200,10 +229,13 @@ if (-not $installed) {
 }
 
 # ③ 이미 설치된 폴더: 최신 판인지 확인하고, 아니면 바꾼 뒤 켬 (안 되면 지금 판으로 그대로 켬)
+Register-Livenotes $batPath
 if (Test-Running) { Done 0 }
 $local = Get-Ver (Join-Path $here "$CoreName\save-livecaptions.ps1")
 try { $ver = Get-Latest } catch { Say "최신 판을 확인하지 못해 지금 판($local)으로 켭니다."; Done 0 }
-if ($ver -eq $local) { Done 0 }
+# 릴리즈가 지금 판보다 새것일 때만 바꿈 (먼저 받아 둔 시험판을 예전 릴리즈로 되돌리지 않음)
+$lk = Get-VerKey $local; $rk = Get-VerKey $ver
+if ($ver -eq $local -or ($lk -and $rk -and ($rk -le $lk))) { Done 0 }
 Say "새 판 $ver 이 있습니다(지금 $local). 바꾸는 중…" 'Cyan'
 $pkg = $null
 try {
