@@ -164,8 +164,9 @@
     <section data-state="running" hidden>
       <div class="status"><span class="dot on"></span>지금 실행 중</div>
       <h1>이 PC에서 이미 켜져 있습니다</h1>
-      <p class="lead">누르면 열려 있는 받아쓰기 화면을 앞으로 가져옵니다.</p>
-      <a class="btn primary" href="livenotes://start"><span class="ic">▶</span>받아쓰기 화면 열기</a>
+      <p class="lead">받아쓰기 화면은 브라우저 위쪽 <b class="nw">‘Live Notes - 의회방송 모니터링’</b> 탭에 열려 있습니다.</p>
+      <a class="btn primary" id="goViewer" href="livenotes://start"><span class="ic">▶</span>받아쓰기 화면으로 가기</a>
+      <p class="hint" id="goHint" hidden>화면이 바뀌지 않으면 위쪽 <b>🔔 여기</b> 탭을 눌러 주세요</p>
     </section>
 
     <!-- ⑥ 쓸 수 없는 기기 -->
@@ -267,8 +268,9 @@
 
   /* 3) 버튼 */
   document.addEventListener('click', function (ev) {
-    var t = ev.target.closest ? ev.target.closest('.js-start, [data-go], #downBtn') : null;
+    var t = ev.target.closest ? ev.target.closest('.js-start, [data-go], #downBtn, #goViewer') : null;
     if (!t) return;
+    if (t.id === 'goViewer') { $('goHint').hidden = false; return; }
     if (t.id === 'downBtn') {                       // 내려받기 → 2단계 강조 + 시작 버튼 노출
       var li = $('steps').children;
       li[0].className = 'done'; li[1].className = 'now';
