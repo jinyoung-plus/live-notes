@@ -5,171 +5,298 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Live Notes 시작</title>
 <style>
-  :root { --navy: #1f3557; --blue: #2c5aa0; --blue2: #3b6fc0; --soft: #eef3fb; --line: #e3e8f0; --warn: #b45309; --warnbg: #fff7ed; --ok: #15803d; --sub: #5b6b80; }
+  :root {
+    --navy: #1d3461; --navy-deep: #16264a; --ink: #1b2a44; --sub: #5b6880;
+    --line: #e1e6f0; --bg: #f4f6fb; --card: #fff; --accent: #2f5aa8;
+    --ok: #1f8a4c; --ok-bg: #e6f5ec; --warn: #9a5b00; --warn-bg: #fff4dc; --bad: #b3261e; --bad-bg: #fdeceb;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Pretendard", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", sans-serif; color: #1f2937; line-height: 1.55;
-         background: radial-gradient(1200px 520px at 15% -10%, #e4ecf9 0%, rgba(228,236,249,0) 60%), #f5f7fb; min-height: 100vh; }
-  .wrap { max-width: 1000px; margin: 0 auto; padding: 36px 22px 32px; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Pretendard", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif; line-height: 1.55;
+    word-break: keep-all; overflow-wrap: break-word; }
+  .nw { white-space: nowrap; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 36px 20px 48px; }
+  [hidden] { display: none !important; }
+  a { color: var(--accent); }
+  :focus-visible { outline: 3px solid #8fb3ff; outline-offset: 3px; border-radius: 8px; }
 
-  /* 헤더 + 환경 배지 */
-  .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 24px; }
-  .lg { width: 46px; height: 46px; border-radius: 13px; background: linear-gradient(145deg, #2d4b7a 0%, var(--navy) 100%); display: flex; align-items: center; justify-content: center; flex: none; box-shadow: 0 6px 16px rgba(31,53,87,.25); }
-  .brand b { font-size: 1.55em; color: var(--navy); letter-spacing: -0.03em; display: block; line-height: 1.15; }
-  .brand small { color: var(--sub); font-size: .9em; }
-  .env { margin-left: auto; font-size: .84em; font-weight: 700; padding: 6px 13px; border-radius: 999px; }
-  .env.ok { color: var(--ok); background: #e9f8ef; }
-  .env.unk { color: var(--sub); background: #eaeef4; font-weight: 500; }
-  .env.bad { flex-basis: 100%; margin-left: 0; border-radius: 12px; padding: 11px 15px; color: var(--warn); background: var(--warnbg); font-size: .95em; }
+  /* 머리글 */
+  .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .lg { width: 46px; height: 46px; border-radius: 12px; background: var(--navy); display: grid; place-items: center; flex: none; }
+  .brand b { display: block; font-size: 24px; line-height: 1.2; }
+  .brand small { color: var(--sub); font-size: 15px; }
+  .env { margin-left: auto; font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+  .env.ok { color: var(--ok); background: var(--ok-bg); }
+  .env.unknown { color: var(--sub); background: #e9edf5; }
+  .env.bad { color: var(--bad); background: var(--bad-bg); }
 
-  /* 카드: 왼쪽(이미 써 본 PC)을 크게 */
-  .grid { display: grid; grid-template-columns: 1fr; gap: 18px; align-items: stretch; }
-  @media (min-width: 780px) { .grid { grid-template-columns: 1.55fr 1fr; } }
-  .card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 24px 26px; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
-  .card h2 { margin: 0 0 8px; font-size: 1.02em; color: var(--navy); letter-spacing: -0.01em; }
-  .card p { margin: 6px 0; }
+  /* 주 영역: 상태에 따라 한 가지 할 일만 보여 줌 */
+  .hero { background: linear-gradient(160deg, #24457f 0%, var(--navy) 45%, var(--navy-deep) 100%);
+    color: #fff; border-radius: 22px; padding: 40px 32px 30px; text-align: center;
+    box-shadow: 0 18px 40px -18px rgba(22, 38, 74, .55); }
+  .status { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700;
+    padding: 5px 13px; border-radius: 999px; background: rgba(255,255,255,.14); margin-bottom: 14px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #9db4dc; }
+  .dot.on { background: #4ade80; box-shadow: 0 0 0 4px rgba(74, 222, 128, .25); }
+  .dot.wait { background: #fbbf24; }
+  .hero h1 { margin: 0 0 6px; font-size: 28px; line-height: 1.3; letter-spacing: -.01em; }
+  .hero .lead { margin: 0 0 24px; color: #cfdaf0; font-size: 16px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; text-decoration: none;
+    font-weight: 800; border-radius: 14px; cursor: pointer; border: 0; font-family: inherit; }
+  .btn.primary { background: #fff; color: var(--navy-deep); font-size: 22px; padding: 18px 34px; min-width: 300px;
+    box-shadow: 0 10px 24px -10px rgba(0,0,0,.5); transition: transform .12s; }
+  .btn.primary:hover { transform: translateY(-2px); }
+  .btn.ghost { background: transparent; color: #fff; font-size: 16px; padding: 11px 20px; border: 1.5px solid rgba(255,255,255,.5); }
+  .btn.ghost:hover { background: rgba(255,255,255,.1); }
+  .ic { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 13px; flex: none; }
+  .hint { color: #cfdaf0; font-size: 14.5px; margin: 16px 0 0; }
+  .hint b { color: #fff; }
+  .switch { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.16); font-size: 15px; color: #cfdaf0; }
+  .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: #fff; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-  .main { position: relative; overflow: hidden; text-align: center; display: flex; flex-direction: column; justify-content: center; padding: 40px 34px 34px;
-          border: 0; color: #fff; background: linear-gradient(150deg, #2a4a7e 0%, #1f3557 55%, #182a46 100%); box-shadow: 0 18px 40px rgba(31,53,87,.28); }
-  .main:before { content: ""; position: absolute; right: -80px; top: -90px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(91,141,239,.35) 0%, rgba(91,141,239,0) 70%); }
-  .main h2 { color: #c9d7ef; font-size: .9em; font-weight: 700; letter-spacing: .06em; }
-  .main .lead { font-size: 1.35em; font-weight: 700; margin: 2px 0 22px; letter-spacing: -0.02em; }
-  .main .hint { color: #b8c6dd; }
-  .main .hint b { color: #fff; }
+  /* 설치 3단계 */
+  .steps { list-style: none; margin: 0 0 4px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: left; counter-reset: s; }
+  .steps li { counter-increment: s; display: flex; flex-direction: column; background: rgba(255,255,255,.09); border: 1.5px solid rgba(255,255,255,.14); border-radius: 14px; padding: 14px 14px 16px; font-size: 15.5px; }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+    background: rgba(255,255,255,.2); font-weight: 800; font-size: 14px; margin-bottom: 8px; }
+  .steps li.now { background: rgba(255,255,255,.17); border-color: #fff; }
+  .steps li.now::before { background: #fff; color: var(--navy-deep); }
+  .steps li.done::before { content: "✓"; background: #4ade80; color: #0b3d1f; }
+  .steps li.ok { border-color: #4ade80; background: rgba(74,222,128,.14); }
+  .steps .t { font-weight: 700; }
+  .steps .wait3 { display: inline-flex; align-items: center; gap: 6px; }
+  .steps .wait3::before { content: ""; width: 10px; height: 10px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: sp 1s linear infinite; }
+  .steps small { display: block; color: #cfdaf0; font-size: 13.5px; margin-top: 4px; }
+  .steps .btn.primary { font-size: 17px; padding: 12px 14px; min-width: 0; width: 100%; margin-top: 2px; }
+  .afterdl { margin-top: 22px; }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; border-radius: 14px; cursor: pointer; font: inherit; font-weight: 700; text-decoration: none; transition: transform .1s, box-shadow .2s, background .2s; }
-  .btn:active { transform: translateY(1px); }
-  .start { background: #fff; color: var(--navy); font-size: 1.22em; padding: 18px 38px; border: 0; box-shadow: 0 8px 22px rgba(0,0,0,.22); }
-  .start:hover { box-shadow: 0 10px 28px rgba(0,0,0,.3); transform: translateY(-1px); }
-  .start .ic { width: 30px; height: 30px; border-radius: 50%; background: var(--blue); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .7em; }
-  .start.running { background: #e9f8ef; color: #166534; }
-  .start.running .ic { background: #16a34a; animation: pulse 1.6s ease-in-out infinite; }
-  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,.45); } 50% { box-shadow: 0 0 0 7px rgba(22,163,74,0); } }
-  .down { background: #fff; color: var(--navy); border: 1.5px solid #c6d2e4; padding: 8px 16px; font-size: .95em; }
-  .down:hover { background: var(--soft); border-color: var(--blue); }
-  .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+  .notice { background: var(--warn-bg); color: #4a3200; border-radius: 14px; padding: 14px 18px; text-align: left; font-size: 15.5px; margin: 18px auto 20px; max-width: 560px; }
+  .notice ul { margin: 0; padding-left: 20px; }
+  .notice li + li { margin-top: 4px; }
+  .reassure { color: #cfdaf0; font-size: 14.5px; margin: 16px 0 0; }
+  .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .spin { width: 34px; height: 34px; border: 4px solid rgba(255,255,255,.25); border-top-color: #fff; border-radius: 50%; margin: 6px auto 0; animation: sp 1s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } .btn.primary { transition: none; } }
 
-  .hint { color: var(--sub); font-size: .88em; }
-  .after { display: none; margin-top: 16px; background: rgba(255,255,255,.1); border-radius: 12px; padding: 10px 14px; font-size: .9em; color: #e6edf8; }
+  /* 자주 묻는 것: 접지 않고 바로 보이게 */
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+  .fact { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; font-size: 15px; }
+  .fact h2 { margin: 0 0 4px; font-size: 15.5px; }
+  .fact p { margin: 0; color: var(--sub); }
+  .fact b { color: var(--ink); }
+  .foot { text-align: center; color: var(--sub); font-size: 13.5px; margin-top: 24px; }
 
-  .side { padding: 22px 24px; }
-  .side h2 { margin-bottom: 12px; }
-  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: st; }
-  ol.steps li { position: relative; padding: 0 0 14px 38px; counter-increment: st; font-size: .93em; }
-  ol.steps li:before { content: counter(st); position: absolute; left: 0; top: 0; width: 25px; height: 25px; border-radius: 50%; background: var(--soft); color: var(--blue); font-weight: 700; font-size: .85em; display: flex; align-items: center; justify-content: center; }
-  ol.steps li:not(:last-child):after { content: ""; position: absolute; left: 12px; top: 28px; bottom: 2px; width: 1px; background: var(--line); }
-  ol.steps li:last-child { padding-bottom: 0; }
-
-  details { margin-top: 18px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 20px; font-size: .92em; }
-  summary { cursor: pointer; color: var(--navy); font-weight: 700; }
-  details ul { margin: 10px 0 4px; padding-left: 20px; color: #334155; }
-  details li { margin: 5px 0; }
-
-  .foot { color: #7b8aa0; font-size: .8em; text-align: center; margin-top: 22px; }
-  a { color: var(--blue); }
+  @media (max-width: 720px) {
+    .steps, .facts { grid-template-columns: 1fr; }
+    .hero { padding: 30px 18px 24px; } .hero h1 { font-size: 23px; }
+    .btn.primary { min-width: 0; width: 100%; font-size: 19px; }
+    .brand { flex-wrap: wrap; } .env { margin-left: 60px; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="brand">
+  <header class="brand">
     <span class="lg"><svg viewBox="0 0 24 24" width="24" height="24" fill="#fff" aria-hidden="true"><rect x="3" y="9" width="2.2" height="6" rx="1.1"/><rect x="7" y="5" width="2.2" height="14" rx="1.1"/><rect x="11" y="2.5" width="2.2" height="19" rx="1.1"/><rect x="15" y="6" width="2.2" height="12" rx="1.1"/><rect x="19" y="9.5" width="2.2" height="5" rx="1.1"/></svg></span>
     <span><b>Live Notes</b><small>의회방송 자막을 내 PC에 글로 저장합니다</small></span>
-    <span id="env" class="env unk">Windows 11 확인 중…</span>
-  </div>
+    <span id="env" class="env unknown">확인 중…</span>
+  </header>
 
-  <div class="grid">
-    <div class="card main">
-      <h2>이미 써 본 PC</h2>
-      <p style="margin:14px 0 16px"><a id="startBtn" class="btn start" href="livenotes://start"><span class="ic">▶</span><span id="startTxt">방송 기록 프로그램 시작</span></a></p>
-      <p class="hint" id="startHint">실행할 때마다 최신 판으로 자동 업데이트됩니다.<br>‘열기’ 창이 뜨면 <b>[열기]</b> (‘항상 허용’ 표시 시 다음부터 생략)</p>
-      <div id="after" class="after">켜지지 않았다면 아직 설치 전입니다. <b>처음 쓰는 PC</b> 순서대로 한 번만 설치하세요.</div>
-    </div>
+  <main class="hero" aria-live="polite">
 
-    <div class="card side">
-      <h2>처음 쓰는 PC (한 번만)</h2>
-      <ol class="steps">
-        <li><a id="downBtn" class="btn down" href="Live%20Notes%20%EC%8B%A4%ED%96%89.bat" download="Live Notes 실행.bat">⬇ 설치 파일 내려받기</a>
-          <br><span class="hint">막히면 <b>[…] → [유지]</b></span></li>
-        <li>받은 <b>‘Live Notes 실행’</b> 두 번 클릭
-          <br><span class="hint">경고 창이 뜨면 <b>[추가 정보] → [실행]</b></span></li>
-        <li>바탕화면에 <b>‘Live Notes’ 폴더</b>가 생기면 완료</li>
-        <li>이 페이지를 <b>즐겨찾기</b>(Ctrl+D)에 두세요</li>
+    <!-- ① 처음 쓰는 PC: 설치가 주 버튼 -->
+    <section data-state="new" hidden>
+      <div class="status"><span class="dot"></span>이 PC에서는 처음입니다</div>
+      <h1>먼저 한 번만 설치하세요</h1>
+      <p class="lead">1분이면 끝나고, 다음부터는 버튼 하나로 시작합니다.</p>
+      <ol class="steps" id="steps">
+        <li class="now"><a id="downBtn" class="btn primary" href="Live%20Notes%20%EC%8B%A4%ED%96%89.bat" download="Live Notes 실행.bat">⬇ 설치 파일 받기</a>
+          <small>막히면 <b class="nw">[…] → [유지]</b></small></li>
+        <li><span class="t">받은 파일 두 번 클릭</span>
+          <small>경고 창: <b class="nw">[추가 정보] → [실행]</b></small></li>
+        <li id="step3"><span class="t" id="s3t">프로그램이 켜지면 끝</span>
+          <small id="s3s">설치되면 여기서 알려 드립니다</small></li>
       </ol>
-    </div>
-  </div>
+      <div class="afterdl" id="afterDl" hidden>
+        <a class="btn primary js-start" href="livenotes://start"><span class="ic">▶</span>설치 끝났으면 시작</a>
+      </div>
+      <p class="switch">바탕화면에 ‘Live Notes’ 폴더가 이미 있나요? <button type="button" class="linkbtn" data-go="ready">설치된 PC입니다 → 바로 시작</button></p>
+    </section>
 
-  <details>
-    <summary>업데이트·기록 보관 안내</summary>
-    <ul>
-      <li>새 판은 실행할 때 자동으로 적용됩니다. 인터넷이 안 되면 지금 판으로 켜집니다.</li>
-      <li>받아쓴 기록과 위원 명단은 바탕화면 <b>‘자동저장노트’</b> 폴더에 그대로 남습니다.</li>
-      <li>예전 압축 파일 사용자도 위 설치 파일을 한 번 실행하면 되며, 예전 폴더는 지워도 됩니다.</li>
-    </ul>
-  </details>
+    <!-- ② 설치된 PC: 시작이 주 버튼 -->
+    <section data-state="ready" hidden>
+      <div class="status"><span class="dot"></span>이 PC에 설치되어 있습니다</div>
+      <h1>방송 기록을 시작하세요</h1>
+      <p class="lead">실행할 때마다 최신 판으로 자동 업데이트됩니다.</p>
+      <a class="btn primary js-start" href="livenotes://start"><span class="ic">▶</span>방송 기록 프로그램 시작</a>
+      <p class="hint">‘열기’ 창이 뜨면 <b>[열기]</b> · ‘항상 허용’에 표시하면 다음부터 묻지 않습니다</p>
+      <p class="switch">눌러도 켜지지 않나요? <button type="button" class="linkbtn" data-go="new">설치 방법 보기</button></p>
+    </section>
 
-  <p class="foot"><span id="ver"></span>Windows 11 전용 · 받아쓴 내용은 내 PC에만 저장되며 인터넷으로 보내지 않습니다<br>개인이 만든 업무 보조 도구이며, 기관의 공식 프로그램이 아닙니다 · <a href="https://github.com/jinyoung-plus/live-notes">자세한 안내</a></p>
+    <!-- ③ 켜는 중 -->
+    <section data-state="starting" hidden>
+      <div class="status"><span class="dot wait"></span>켜는 중</div>
+      <h1>프로그램을 켜고 있습니다</h1>
+      <p class="lead">‘열기’ 창이 떴다면 <b class="nw">[열기]</b>를 눌러 주세요.<br>업데이트가 있으면 30초쯤 걸립니다.</p>
+      <div class="spin" role="img" aria-label="기다리는 중"></div>
+    </section>
+
+    <!-- ④ 켜지지 않음: 원인별 다음 행동 -->
+    <section data-state="failed" hidden>
+      <div class="status"><span class="dot wait"></span>아직 켜지지 않았습니다</div>
+      <h1>아래를 확인하세요</h1>
+      <div class="notice">
+        <ul>
+          <li><b>받아쓰기 화면</b>이 이미 열렸다면 그대로 쓰시면 됩니다.</li>
+          <li><b>‘열기’ 창</b>이 떠 있다면 <b class="nw">[열기]</b>를 누르세요.</li>
+          <li>아무 창도 뜨지 않았다면 <b>아직 설치 전</b>입니다.</li>
+        </ul>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" data-go="new" style="min-width:0">설치 방법 보기</button>
+        <a class="btn ghost js-start" href="livenotes://start">다시 시작해 보기</a>
+      </div>
+      <p class="reassure">이미 설치했어도 설치 파일을 다시 실행해도 됩니다. 기록은 지워지지 않습니다.</p>
+    </section>
+
+    <!-- ⑤ 실행 중 -->
+    <section data-state="running" hidden>
+      <div class="status"><span class="dot on"></span>지금 실행 중</div>
+      <h1>이 PC에서 이미 켜져 있습니다</h1>
+      <p class="lead">누르면 열려 있는 받아쓰기 화면을 앞으로 가져옵니다.</p>
+      <a class="btn primary" href="livenotes://start"><span class="ic">▶</span>받아쓰기 화면 열기</a>
+    </section>
+
+    <!-- ⑥ 쓸 수 없는 기기 -->
+    <section data-state="blocked" hidden>
+      <div class="status"><span class="dot"></span>이 기기에서는 쓸 수 없습니다</div>
+      <h1>Windows 11 PC에서 열어 주세요</h1>
+      <p class="lead" id="blockMsg"></p>
+    </section>
+  </main>
+
+  <section class="facts" aria-label="알아 둘 것">
+    <div class="fact"><h2>📁 기록은 어디에?</h2><p>기록과 위원 명단은 바탕화면 <b class="nw">‘자동저장노트’</b> 폴더에 그대로 남습니다.</p></div>
+    <div class="fact"><h2>🔄 업데이트는?</h2><p>켤 때 <b>자동 적용</b>됩니다.</p></div>
+    <div class="fact"><h2>⭐ 다음에 또 쓰려면</h2><p>이 페이지를 <b class="nw">즐겨찾기(Ctrl+D)</b>에 두세요.</p></div>
+  </section>
+
+  <p class="foot"><span id="ver"></span>Windows 11 전용 · 받아쓴 내용은 내 PC에만 저장되며 인터넷으로 보내지 않습니다<br>
+    개인이 만든 업무 보조 도구이며, 기관의 공식 프로그램이 아닙니다 · <a href="https://github.com/jinyoung-plus/live-notes">자세한 안내</a></p>
 </div>
+
 <script>
 (function () {
-  var env = document.getElementById('env');
-  var isWin = true;
-  function block(msg) {
-    isWin = false;
-    env.className = 'env bad'; env.textContent = msg;
-    ['startBtn', 'downBtn'].forEach(function (id) { document.getElementById(id).setAttribute('aria-disabled', 'true'); });
+  var PORTS = [8765, 8766, 8767];      // 프로그램이 쓰는 로컬 포트
+  var KEY = 'livenotes.installed';     // 이 브라우저에서 실행에 성공한 적이 있는지 기억
+  var WAIT_MS = 30000;                 // 시작 버튼을 누른 뒤 기다리는 시간(자동 업데이트 시간 포함)
+  var MISS_MAX = 2;                    // 실행 중 → 꺼짐으로 바꾸기 전 연속 실패 횟수(깜빡임 방지)
+  var FAST_MS = 2000, FAST_FOR = 10 * 60 * 1000; // 설치 파일을 받은 뒤 10분 동안은 2초마다 확인
+  var state = null, blocked = false, waitTimer = null, waitUntil = 0, misses = 0, fastTimer = null, busy = false, installDone = false;
+
+  function $(id) { return document.getElementById(id); }
+  function remembered() { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+  function remember() { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
+
+  function show(next) {
+    state = next;
+    var list = document.querySelectorAll('[data-state]');
+    for (var i = 0; i < list.length; i++) list[i].hidden = list[i].getAttribute('data-state') !== next;
   }
-  function unknown() { env.className = 'env unk'; env.textContent = 'Windows 11 전용'; }
-  var ua = navigator.userAgent || '';
-  if (!/Windows/i.test(ua)) {
-    block('Live Notes는 Windows 11 PC에서만 쓸 수 있습니다. 지금 기기는 Windows PC가 아닙니다.');
-  } else if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
-    navigator.userAgentData.getHighEntropyValues(['platformVersion']).then(function (v) {
-      var major = parseInt(String(v.platformVersion || '0').split('.')[0], 10) || 0;
-      if (major >= 13) { env.className = 'env ok'; env.textContent = '✓ Windows 11 · 사용 가능'; }
-      else if (major > 0) block('Live Notes는 Windows 11에서만 동작합니다. 이 PC는 Windows 10 이하라서 쓸 수 없습니다.');
-      else unknown();
-    }).catch(unknown);
-  } else {
-    unknown();
+  function setEnv(cls, text) { var e = $('env'); e.className = 'env ' + cls; e.textContent = text; }
+
+  /* 1) 기기 확인 */
+  function block(msg) { blocked = true; setEnv('bad', 'Windows 11 전용'); $('blockMsg').textContent = msg; show('blocked'); }
+  function detect() {
+    var ua = navigator.userAgent || '';
+    if (!/Windows/i.test(ua)) return block('Live Notes는 Windows 11 PC에서만 쓸 수 있습니다. 지금 기기는 Windows PC가 아닙니다.');
+    var d = navigator.userAgentData;
+    if (d && d.platform === 'Windows' && d.getHighEntropyValues) {
+      d.getHighEntropyValues(['platformVersion']).then(function (v) {
+        var major = parseInt(String(v.platformVersion || '').split('.')[0], 10);
+        if (major >= 13) setEnv('ok', '✓ Windows 11 · 사용 가능');
+        else if (major > 0) block('Live Notes는 Windows 11에서만 동작합니다. 이 PC는 Windows 10 이하라서 쓸 수 없습니다.');
+        else setEnv('unknown', 'Windows 11 전용');
+      }).catch(function () { setEnv('unknown', 'Windows 11 전용'); });
+    } else setEnv('unknown', 'Windows 11 전용');
   }
 
-  var running = false;
-  var startHintHtml = document.getElementById('startHint').innerHTML;
-  document.getElementById('startBtn').addEventListener('click', function () {
-    if (running) return;   // 실행 중이면 열린 화면을 앞으로 가져오기만 함
-    setTimeout(function () { if (!running) document.getElementById('after').style.display = 'block'; }, 4000);
-  });
-
-  // 이 PC에서 Live Notes가 지금 실행 중인지 확인 (프로그램의 내 PC 전용 주소에 물어봄. 확인이 안 되면 [시작] 그대로)
-  function setRunning(on) {
-    if (on === running) return;
-    running = on;
-    var b = document.getElementById('startBtn');
-    b.classList.toggle('running', on);
-    b.querySelector('.ic').textContent = on ? '●' : '▶';
-    document.getElementById('startTxt').textContent = on ? '방송 기록 프로그램 실행 중' : '방송 기록 프로그램 시작';
-    document.getElementById('startHint').innerHTML = on ? '이 PC에서 이미 켜져 있습니다.<br>누르면 열려 있는 받아쓰기 화면을 앞으로 가져옵니다.' : startHintHtml;
-    if (on) document.getElementById('after').style.display = 'none';
-  }
+  /* 2) 실행 여부 확인 */
   function probe(port) {
     var ctl = window.AbortController ? new AbortController() : null;
     var t = setTimeout(function () { if (ctl) ctl.abort(); }, 1500);
     return fetch('http://127.0.0.1:' + port + '/api/alive', { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { clearTimeout(t); return !!(d && d.app === 'livenotes' && d.running); })
+      .then(function (r) { clearTimeout(t); return r.ok; })
       .catch(function () { clearTimeout(t); return false; });
   }
-  function check() {
-    if (!isWin || !window.fetch || !window.Promise) return;
-    Promise.all([probe(8765), probe(8766), probe(8767)]).then(function (r) { setRunning(r.indexOf(true) >= 0); });
+  function alive() {
+    return Promise.all(PORTS.map(probe)).then(function (r) { return r.indexOf(true) !== -1; });
   }
-  check();
-  setInterval(function () { if (!document.hidden) check(); }, 5000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  function check() {
+    if (blocked || busy) return;
+    busy = true;
+    alive().then(function (on) {
+      busy = false;
+      if (blocked) return;
+      if (on) {
+        misses = 0; remember(); stopWait();
+        if (state === 'new' && !$('afterDl').hidden) installed();            // 설치 화면에서 켜짐 → 3단계 완료 표시 후 실행 중으로
+        else if (state !== 'running') show('running');
+      } else {
+        misses++;
+        if (state === 'running' && misses >= MISS_MAX) show('ready');
+        else if (state === 'starting' && Date.now() > waitUntil) { stopWait(); show('failed'); }
+      }
+    });
+  }
+  function stopWait() { if (waitTimer) { clearInterval(waitTimer); waitTimer = null; } }
+  function stopFast() { if (fastTimer) { clearInterval(fastTimer); fastTimer = null; } }
 
-  // 최신 판 표시 (깃헙 릴리즈)
-  fetch('https://api.github.com/repos/jinyoung-plus/live-notes/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-    if (d && d.tag_name) document.getElementById('ver').textContent = '최신 판 ' + String(d.tag_name).replace(/^v/, '') + ' · ';
-  }).catch(function () {});
+  /* 설치 직후 자동 확인: 프로그램이 켜진 신호를 받으면 3단계를 ✓ 설치 완료로 */
+  function installed() {
+    if (installDone) return;
+    installDone = true; stopFast();
+    var li = $('steps').children;
+    li[0].className = 'done'; li[1].className = 'done'; li[2].className = 'done ok';
+    $('s3t').textContent = '✓ 설치 완료';
+    $('s3s').textContent = '프로그램이 켜졌습니다';
+    $('afterDl').hidden = true;
+    setTimeout(function () { show('running'); }, 2500);
+  }
+
+  /* 3) 버튼 */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('.js-start, [data-go], #downBtn') : null;
+    if (!t) return;
+    if (t.id === 'downBtn') {                       // 내려받기 → 2단계 강조 + 시작 버튼 노출
+      var li = $('steps').children;
+      li[0].className = 'done'; li[1].className = 'now';
+      $('s3s').innerHTML = '<span class="wait3">켜지기를 기다리는 중</span>';
+      $('afterDl').hidden = false;
+      stopFast(); var until = Date.now() + FAST_FOR;
+      fastTimer = setInterval(function () { if (Date.now() > until || state !== 'new') stopFast(); else check(); }, FAST_MS);
+    } else if (t.hasAttribute('data-go')) {         // 사용자가 직접 화면 전환
+      show(t.getAttribute('data-go'));
+    } else {                                        // 시작(링크는 그대로 열리고, 켜졌는지 확인)
+      show('starting');
+      waitUntil = Date.now() + WAIT_MS;
+      stopWait(); waitTimer = setInterval(check, 1000);
+    }
+  });
+
+  /* 4) 최신 판 표시 */
+  fetch('https://api.github.com/repos/jinyoung-plus/live-notes/releases/latest')
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      var v = d && (d.tag_name || d.name);
+      if (v) $('ver').textContent = '최신 판 ' + String(v).replace(/^v/i, '') + ' · ';
+    }).catch(function () {});
+
+  show(remembered() ? 'ready' : 'new');
+  detect();
+  check();
+  setInterval(check, 5000);
 })();
 </script>
 </body>
